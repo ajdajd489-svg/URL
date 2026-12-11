@@ -10,6 +10,8 @@
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- QRious (클라이언트 측 고해상도 QR 캔버스 생성) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
 
   <script>
     tailwind.config = {
@@ -56,31 +58,57 @@
 
   <!-- 상단 간결 헤더 -->
   <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-700 flex items-center justify-center text-white shadow-sm shrink-0">
           <i data-lucide="link-2" class="w-5 h-5"></i>
         </div>
-        <div>
-          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 leading-tight">
-            초간편 URL 단축기
-          </h1>
-          <p class="text-[11px] font-medium text-slate-500">
-            긴 주소를 즉시 짧게 변환 · QR 코드 및 로컬 기록 지원
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 leading-tight truncate">
+              초간편 URL 단축기
+            </h1>
+            <span id="sync-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+              <span id="sync-status-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+              <span id="sync-status-text">로컬 저장 모드</span>
+            </span>
+          </div>
+          <p class="hidden sm:block text-[11px] font-medium text-slate-500">
+            로그인 없이 동기화 코드로 교실 간 단축 링크·메모 실시간 공유
           </p>
         </div>
       </div>
 
-      <!-- 엔진 선택 토글 (is.gd / v.gd) -->
-      <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200/80" title="단축 엔진 선택 (응답 지연 시 자동 전환)">
-        <button id="engine-isgd" type="button"
-          class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white text-brand-600 shadow-2xs transition">
-          is.gd
-        </button>
-        <button id="engine-vgd" type="button"
-          class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition">
-          v.gd
-        </button>
+      <!-- 우측 동기화 코드 입력 & 단축 엔진 토글 -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- 동기화 코드(방 코드) 입력 박스 -->
+        <div class="flex items-center bg-slate-100/90 border border-slate-200 rounded-xl p-1 gap-1">
+          <div class="relative flex items-center">
+            <i data-lucide="key-round" class="w-3.5 h-3.5 text-slate-400 ml-2 shrink-0"></i>
+            <input id="input-sync-code" type="text" placeholder="동기화 코드 (예: 우리반링크)" autocomplete="off"
+              class="w-36 sm:w-44 bg-transparent px-2 py-1 text-xs font-bold text-slate-800 placeholder:text-slate-400 placeholder:font-medium focus:outline-none" />
+          </div>
+          <button id="btn-sync-connect" type="button"
+            class="px-2.5 py-1 rounded-lg bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold shadow-2xs transition active:scale-95 shrink-0">
+            연결
+          </button>
+          <button id="btn-sync-disconnect" type="button"
+            class="hidden px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-rose-100 text-slate-700 hover:text-rose-700 text-xs font-bold transition active:scale-95 shrink-0">
+            해제
+          </button>
+        </div>
+
+        <!-- 엔진 선택 토글 (is.gd / v.gd) -->
+        <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/80" title="단축 엔진 선택 (응답 지연 시 자동 전환)">
+          <button id="engine-isgd" type="button"
+            class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white text-brand-600 shadow-2xs transition">
+            is.gd
+          </button>
+          <button id="engine-vgd" type="button"
+            class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition">
+            v.gd
+          </button>
+        </div>
       </div>
     </div>
   </header>
@@ -264,7 +292,7 @@
           <button id="btn-clear-all-history" type="button"
             class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-600 text-xs font-bold transition active:scale-95 shrink-0">
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-            <span>기록 전체 삭제</span>
+            <span>전체 비우기</span>
           </button>
         </div>
       </div>
@@ -291,8 +319,8 @@
         </button>
       </div>
 
-      <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-inner mb-3">
-        <img id="qr-modal-img" src="" alt="단축 URL QR 코드" width="220" height="220" class="w-[220px] h-[220px] object-contain" />
+      <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-inner mb-3 flex items-center justify-center">
+        <canvas id="qr-modal-canvas" width="220" height="220" class="w-[220px] h-[220px]"></canvas>
       </div>
 
       <p id="qr-modal-url" class="font-mono text-xs font-bold text-brand-600 break-all mb-4 px-2">
@@ -337,11 +365,44 @@
   <!-- 토스트 알림 컨테이너 -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-xs w-full px-4 sm:px-0 pointer-events-none"></div>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 내장 Firebase 프로젝트 설정값 (별도 수정 없이 즉시 작동)
+    // =========================================================================
+    const CUSTOM_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDMQJnSwF09W-qKcHGFqzr3fNoQSQN-cq8",
+      authDomain: "seat-f3944.firebaseapp.com",
+      databaseURL: "https://seat-f3944-default-rtdb.firebaseio.com",
+      projectId: "seat-f3944",
+      storageBucket: "seat-f3944.firebasestorage.app",
+      messagingSenderId: "288606604988",
+      appId: "1:288606604988:web:4a9d7697a58bca7e814ab9",
+      measurementId: "G-ZQV1DV07D7"
+    };
+
+    let firebaseApp = null;
+    let firestoreDb = null;
+    try {
+      firebaseApp = initializeApp(CUSTOM_FIREBASE_CONFIG);
+      firestoreDb = getFirestore(firebaseApp);
+    } catch (err) {
+      console.error('Firebase 초기화 오류:', err);
+    }
+
     // =========================================================================
     // 상태 관리 및 상수 정의
     // =========================================================================
-    const HISTORY_STORAGE_KEY = 'url_shortener_history_v1';
+    const HISTORY_STORAGE_KEY = 'shortener_history_v1';
+    const ROOM_CODE_STORAGE_KEY = 'shortener_room_code_v1';
     const PREFS_STORAGE_KEY = 'url_shortener_prefs_v1';
 
     let state = {
@@ -354,6 +415,15 @@
       searchQuery: '',
       activeQrUrl: ''
     };
+
+    let activeRoomCode = '';
+    let unsubscribeRoom = null;
+    let saveDebounceTimer = null;
+    let isRemoteApplying = false;
+
+    function sanitizeRoomCode(raw) {
+      return String(raw || '').trim().replace(/[\/.#$\[\]]/g, '_');
+    }
 
     // =========================================================================
     // 유틸리티: 클립보드 복사 & 토스트 알림 & HTML 이스케이프
@@ -414,153 +484,7 @@
     }
 
     // =========================================================================
-    // URL 정규화 및 유효성 검사
-    // =========================================================================
-    function normalizeAndValidateUrl(rawInput) {
-      let trimmed = String(rawInput || '').trim();
-      if (!trimmed) {
-        return { valid: false, error: '단축할 URL 주소를 입력해주세요.' };
-      }
-
-      // 공백 포함 여부 확인
-      if (/\s/.test(trimmed)) {
-        return { valid: false, error: 'URL에 공백이 포함되어 있습니다. 올바른 주소를 입력해주세요.' };
-      }
-
-      // 프로토콜 누락 시 https:// 자동 추가
-      if (!/^[a-zA-Z][a-zA-Z\d+\-.]*:\/\//.test(trimmed)) {
-        trimmed = 'https://' + trimmed;
-      }
-
-      try {
-        const parsed = new URL(trimmed);
-        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-          return { valid: false, error: 'http:// 또는 https:// 로 시작하는 웹 주소만 단축할 수 있습니다.' };
-        }
-        // 도메인에 최소 하나의 점(.)이 있는지 검증 (localhost 제외)
-        if (!parsed.hostname.includes('.') && parsed.hostname !== 'localhost') {
-          return { valid: false, error: '유효한 도메인 형식이 아닙니다. (예: https://example.com)' };
-        }
-        return { valid: true, url: parsed.href };
-      } catch (err) {
-        return { valid: false, error: '올바른 URL 형식이 아닙니다. 주소를 다시 확인해주세요.' };
-      }
-    }
-
-    function validateCustomAlias(rawAlias) {
-      const alias = String(rawAlias || '').trim();
-      if (!alias) return { valid: true, alias: '' };
-      if (!/^[a-zA-Z0-9_]{5,30}$/.test(alias)) {
-        return {
-          valid: false,
-          error: '커스텀 뒷주소는 영문, 숫자, 밑줄(_)만 사용하여 5~30자로 입력해주세요.'
-        };
-      }
-      return { valid: true, alias };
-    }
-
-    // =========================================================================
-    // Zero-CORS JSONP URL 단축 API 통신 (is.gd / v.gd + 8초 타임아웃 폴백)
-    // =========================================================================
-    function requestJsonpShorten(engineHost, targetUrl, customAlias = '', timeoutMs = 8000) {
-      return new Promise((resolve, reject) => {
-        const callbackName = `__jsonp_shortener_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-        const script = document.createElement('script');
-        let settled = false;
-
-        const cleanup = () => {
-          if (script.parentNode) script.parentNode.removeChild(script);
-          try {
-            delete window[callbackName];
-          } catch (e) {
-            window[callbackName] = undefined;
-          }
-        };
-
-        const timer = setTimeout(() => {
-          if (settled) return;
-          settled = true;
-          cleanup();
-          reject({ type: 'TIMEOUT', message: `${engineHost} 서버 응답 시간이 초과되었습니다.` });
-        }, timeoutMs);
-
-        window[callbackName] = (data) => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timer);
-          cleanup();
-
-          if (data && data.shorturl) {
-            resolve({ shortUrl: data.shorturl, engine: engineHost });
-          } else if (data && data.errormessage) {
-            resolve({ apiError: translateApiError(data.errormessage, data.errorcode) });
-          } else {
-            reject({ type: 'UNKNOWN', message: '알 수 없는 서버 응답입니다.' });
-          }
-        };
-
-        script.onerror = () => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timer);
-          cleanup();
-          reject({ type: 'NETWORK', message: `${engineHost} 네트워크 연결에 실패했습니다.` });
-        };
-
-        let endpoint = `https://${engineHost}/create.php?format=json&url=${encodeURIComponent(targetUrl)}&callback=${callbackName}`;
-        if (customAlias) {
-          endpoint += `&shorturl=${encodeURIComponent(customAlias)}`;
-        }
-
-        script.src = endpoint;
-        document.body.appendChild(script);
-      });
-    }
-
-    function translateApiError(rawMsg, errorCode) {
-      const msg = String(rawMsg || '').toLowerCase();
-      if (errorCode === 2 || msg.includes('already exists') || msg.includes('in use') || msg.includes('taken')) {
-        return '이미 다른 사용자가 사용 중인 뒷주소입니다. 다른 단어를 입력해주세요.';
-      }
-      if (errorCode === 1 || msg.includes('valid url') || msg.includes('invalid')) {
-        return '단축할 수 없는 URL 형식입니다. 주소를 다시 확인해주세요.';
-      }
-      if (errorCode === 3 || msg.includes('rate limit') || msg.includes('too many')) {
-        return '단시간에 너무 많은 요청을 보냈습니다. 잠시 후 다시 시도해주세요.';
-      }
-      if (msg.includes('blacklisted') || msg.includes('blocked')) {
-        return '보안 정책상 단축이 제한된 도메인입니다.';
-      }
-      return `단축 실패: ${rawMsg}`;
-    }
-
-    async function shortenUrlWithFallback(targetUrl, customAlias) {
-      const primaryEngine = state.engine;
-      const fallbackEngine = primaryEngine === 'is.gd' ? 'v.gd' : 'is.gd';
-
-      try {
-        const res = await requestJsonpShorten(primaryEngine, targetUrl, customAlias, 8000);
-        if (res.apiError) {
-          throw new Error(res.apiError);
-        }
-        return res;
-      } catch (err) {
-        // API 명확한 거절(중복 별칭 등)이면 폴백 없이 즉시 에러 전달
-        if (err instanceof Error) {
-          throw err;
-        }
-        // 네트워크/타임아웃 오류 시 보조 엔진으로 자동 폴백
-        showToast(`${primaryEngine} 응답 지연으로 ${fallbackEngine} 엔진으로 자동 전환합니다...`, 'warning');
-        const fallbackRes = await requestJsonpShorten(fallbackEngine, targetUrl, customAlias, 8000);
-        if (fallbackRes.apiError) {
-          throw new Error(fallbackRes.apiError);
-        }
-        return fallbackRes;
-      }
-    }
-
-    // =========================================================================
-    // 로컬 스토리지 영속성 관리
+    // 로컬 스토리지 & Firestore 실시간 동기화 관리
     // =========================================================================
     function loadFromStorage() {
       try {
@@ -580,12 +504,149 @@
       }
     }
 
-    function saveHistoryToStorage() {
+    function saveLocalBackup() {
       try {
         localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(state.history.slice(0, 150)));
       } catch (e) {
-        console.warn('기록 저장 실패:', e);
+        console.warn('로컬 백업 저장 실패:', e);
       }
+    }
+
+    function saveHistoryToStorage() {
+      saveLocalBackup();
+
+      if (firestoreDb && activeRoomCode && !isRemoteApplying) {
+        updateSyncBadge('syncing');
+        clearTimeout(saveDebounceTimer);
+        saveDebounceTimer = setTimeout(async () => {
+          try {
+            const roomRef = doc(firestoreDb, 'shortenerRooms', activeRoomCode);
+            await setDoc(roomRef, {
+              history: state.history.slice(0, 150),
+              updatedAt: Date.now()
+            }, { merge: true });
+            updateSyncBadge('synced');
+          } catch (err) {
+            console.error('Firestore 저장 오류:', err);
+            updateSyncBadge('error');
+            showToast('클라우드 저장 중 오류가 발생했습니다.', 'warning');
+          }
+        }, 300);
+      }
+    }
+
+    function updateSyncBadge(status) {
+      const badge = document.getElementById('sync-status-badge');
+      const dot = document.getElementById('sync-status-dot');
+      const text = document.getElementById('sync-status-text');
+      const inputEl = document.getElementById('input-sync-code');
+      const btnConnect = document.getElementById('btn-sync-connect');
+      const btnDisconnect = document.getElementById('btn-sync-disconnect');
+
+      if (activeRoomCode) {
+        inputEl.value = activeRoomCode;
+        inputEl.disabled = true;
+        btnConnect.classList.add('hidden');
+        btnDisconnect.classList.remove('hidden');
+
+        if (status === 'syncing') {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200';
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping';
+          text.textContent = '동기화 중...';
+        } else if (status === 'error') {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200';
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
+          text.textContent = `동기화 오류: ${activeRoomCode}`;
+        } else {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+          text.textContent = `클라우드 동기화됨: ${activeRoomCode}`;
+        }
+      } else {
+        inputEl.disabled = false;
+        btnConnect.classList.remove('hidden');
+        btnDisconnect.classList.add('hidden');
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
+        text.textContent = '로컬 저장 모드';
+      }
+    }
+
+    async function connectToSyncRoom(rawCode, isAutoReconnect = false) {
+      const cleanCode = sanitizeRoomCode(rawCode);
+      if (!cleanCode) {
+        showToast('동기화 코드(방 코드)를 입력해주세요.', 'warning');
+        return;
+      }
+
+      if (!firestoreDb) {
+        showToast('Firebase 초기화에 실패했습니다. 네트워크 상태를 확인해주세요.', 'warning');
+        return;
+      }
+
+      if (unsubscribeRoom) {
+        unsubscribeRoom();
+        unsubscribeRoom = null;
+      }
+
+      activeRoomCode = cleanCode;
+      try {
+        localStorage.setItem(ROOM_CODE_STORAGE_KEY, cleanCode);
+      } catch (e) {}
+
+      updateSyncBadge('syncing');
+      const roomRef = doc(firestoreDb, 'shortenerRooms', cleanCode);
+
+      try {
+        const snap = await getDoc(roomRef);
+        if (!snap.exists()) {
+          await setDoc(roomRef, {
+            history: state.history.slice(0, 150),
+            updatedAt: Date.now()
+          });
+          if (!isAutoReconnect) {
+            showToast(`새 방 코드 [${cleanCode}]가 생성되어 동기화되었습니다!`, 'success');
+          }
+        } else if (!isAutoReconnect) {
+          showToast(`방 코드 [${cleanCode}]에 연결되었습니다!`, 'success');
+        }
+      } catch (err) {
+        console.error('방 문서 조회/생성 오류:', err);
+        updateSyncBadge('error');
+        showToast(`연결 실패: ${err.message}`, 'warning');
+        return;
+      }
+
+      unsubscribeRoom = onSnapshot(roomRef, (docSnap) => {
+        if (docSnap.exists()) {
+          const remote = docSnap.data();
+          if (remote && Array.isArray(remote.history)) {
+            isRemoteApplying = true;
+            state.history = remote.history;
+            saveLocalBackup();
+            renderHistoryList();
+            isRemoteApplying = false;
+          }
+        }
+        updateSyncBadge('synced');
+      }, (err) => {
+        console.error('실시간 수신 오류:', err);
+        updateSyncBadge('error');
+      });
+    }
+
+    function disconnectSyncRoom() {
+      if (unsubscribeRoom) {
+        unsubscribeRoom();
+        unsubscribeRoom = null;
+      }
+      activeRoomCode = '';
+      try {
+        localStorage.removeItem(ROOM_CODE_STORAGE_KEY);
+      } catch (e) {}
+      document.getElementById('input-sync-code').value = '';
+      updateSyncBadge('local');
+      showToast('동기화 연결이 해제되었습니다. 로컬 저장 모드로 전환됩니다.', 'info');
     }
 
     function savePrefsToStorage() {
@@ -688,38 +749,22 @@
           )
         : state.history;
 
+      // 상단 고정(pinned) 항목을 맨 위로 정렬
+      const sorted = [...filtered].sort((a, b) => {
+        const pinA = a.pinned ? 1 : 0;
+        const pinB = b.pinned ? 1 : 0;
+        return pinB - pinA;
+      });
+
       countBadge.textContent = state.history.length;
-
-      if (state.history.length === 0) {
-        listEl.innerHTML = `
-          <div class="py-10 px-4 text-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50">
-            <p class="text-xs sm:text-sm font-semibold text-slate-400">
-              아직 단축한 URL 기록이 없습니다.
-            </p>
-            <p class="text-[11px] text-slate-400 mt-1">
-              위 입력창에 긴 주소를 넣고 단축하면 이곳에 자동 저장됩니다.
-            </p>
-          </div>
-        `;
-        return;
-      }
-
-      if (filtered.length === 0) {
-        listEl.innerHTML = `
-          <div class="py-8 text-center text-xs font-semibold text-slate-400">
-            '${esc(state.searchQuery)}' 검색 결과가 없습니다.
-          </div>
-        `;
-        return;
-      }
-
-      listEl.innerHTML = filtered.map(item => `
+      listEl.innerHTML = sorted.map(item => `
         <div data-record-id="${esc(item.id)}"
-          class="group rounded-xl border border-slate-200/80 bg-slate-50/40 hover:bg-white hover:border-slate-300 p-3.5 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          class="group rounded-xl border ${item.pinned ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200/80 bg-slate-50/40'} hover:bg-white hover:border-slate-300 p-3.5 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           
           <div class="min-w-0 flex-1 flex flex-col gap-1">
-            <!-- 상단: 단축 URL + 엔진 배지 + 시간 -->
+            <!-- 상단: 고정 배지 + 단축 URL + 엔진 배지 + 시간 -->
             <div class="flex items-center gap-2 flex-wrap">
+              ${item.pinned ? `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-amber-100 text-amber-700">고정됨</span>` : ''}
               <a href="${esc(item.shortUrl)}" target="_blank" rel="noopener noreferrer"
                 class="font-mono text-sm font-extrabold text-brand-600 hover:underline truncate">
                 ${esc(item.shortUrl)}
@@ -748,6 +793,10 @@
 
           <!-- 우측 액션 버튼 -->
           <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+            <button type="button" title="${item.pinned ? '상단 고정 해제' : '상단 고정'}"
+              class="btn-item-pin p-1.5 rounded-lg bg-white border ${item.pinned ? 'border-amber-300 text-amber-500 bg-amber-50' : 'border-slate-200 text-slate-400 hover:text-amber-500 hover:bg-slate-100'} transition active:scale-95">
+              <i data-lucide="pin" class="w-3.5 h-3.5"></i>
+            </button>
             <button type="button" title="단축 주소 복사"
               class="btn-item-copy inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-brand-300 hover:text-brand-600 text-xs font-bold text-slate-700 shadow-2xs transition active:scale-95">
               <i data-lucide="copy" class="w-3.5 h-3.5"></i>
@@ -769,13 +818,22 @@
     }
 
     // =========================================================================
-    // QR 코드 모달 및 PNG 다운로드
+    // QR 코드 모달 및 PNG 다운로드 (QRious 캔버스 기반)
     // =========================================================================
     function openQrModal(shortUrl) {
       if (!shortUrl) return;
       state.activeQrUrl = shortUrl;
-      const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=${encodeURIComponent(shortUrl)}`;
-      document.getElementById('qr-modal-img').src = qrApiUrl;
+      const canvas = document.getElementById('qr-modal-canvas');
+      if (window.QRious && canvas) {
+        new window.QRious({
+          element: canvas,
+          value: shortUrl,
+          size: 220,
+          level: 'M',
+          background: '#ffffff',
+          foreground: '#0f172a'
+        });
+      }
       document.getElementById('qr-modal-url').textContent = shortUrl;
 
       const modal = document.getElementById('qr-modal');
@@ -790,24 +848,27 @@
       modal.classList.remove('flex');
     }
 
-    async function downloadQrPng() {
+    function downloadQrPng() {
       if (!state.activeQrUrl) return;
-      const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=12&data=${encodeURIComponent(state.activeQrUrl)}`;
-      try {
-        const res = await fetch(qrApiUrl);
-        const blob = await res.blob();
-        const blobUrl = URL.createObjectURL(blob);
+      const exportCanvas = document.createElement('canvas');
+      if (window.QRious) {
+        new window.QRious({
+          element: exportCanvas,
+          value: state.activeQrUrl,
+          size: 400,
+          padding: 20,
+          level: 'M',
+          background: '#ffffff',
+          foreground: '#0f172a'
+        });
+        const dataUrl = exportCanvas.toDataURL('image/png');
         const a = document.createElement('a');
-        a.href = blobUrl;
+        a.href = dataUrl;
         a.download = `qrcode_${Date.now()}.png`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-        URL.revokeObjectURL(blobUrl);
-        showToast('QR 코드 이미지가 저장되었습니다.', 'success');
-      } catch (e) {
-        // CORS 제한 환경 폴백: 새 창으로 QR 이미지 열기
-        window.open(qrApiUrl, '_blank', 'noopener,noreferrer');
+        showToast('QR 코드 PNG 이미지가 저장되었습니다.', 'success');
       }
     }
 
@@ -815,6 +876,19 @@
     // 이벤트 바인딩
     // =========================================================================
     function bindEvents() {
+      // 동기화 코드 연결 / 해제
+      const inputSync = document.getElementById('input-sync-code');
+      document.getElementById('btn-sync-connect').addEventListener('click', () => {
+        connectToSyncRoom(inputSync.value, false);
+      });
+      inputSync.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          connectToSyncRoom(inputSync.value, false);
+        }
+      });
+      document.getElementById('btn-sync-disconnect').addEventListener('click', disconnectSyncRoom);
+
       // 엔진 선택 토글
       document.getElementById('engine-isgd').addEventListener('click', () => {
         state.engine = 'is.gd';
@@ -919,6 +993,7 @@
             shortUrl,
             engine,
             memo: memoVal,
+            pinned: false,
             createdAt: nowStr
           };
 
@@ -965,21 +1040,21 @@
 
       document.getElementById('btn-result-qr').addEventListener('click', () => {
         if (state.latestResult) openQrModal(state.latestResult.shortUrl);
-      });
-
-      // 기록 검색 필터
-      document.getElementById('input-history-search').addEventListener('input', (e) => {
-        state.searchQuery = e.target.value;
-        renderHistoryList();
-      });
-
-      // 기록 리스트 이벤트 위임 (복사, QR, 삭제, 인라인 메모 편집)
+      // 기록 리스트 이벤트 위임 (고정, 복사, QR, 삭제, 인라인 메모 편집)
       document.getElementById('history-list').addEventListener('click', async (e) => {
         const card = e.target.closest('[data-record-id]');
         if (!card) return;
         const recId = card.dataset.recordId;
         const record = state.history.find(r => r.id === recId);
         if (!record) return;
+
+        if (e.target.closest('.btn-item-pin')) {
+          record.pinned = !record.pinned;
+          saveHistoryToStorage();
+          renderHistoryList();
+          showToast(record.pinned ? '상단에 고정되었습니다.' : '고정이 해제되었습니다.', 'info');
+          return;
+        }
 
         if (e.target.closest('.btn-item-copy')) {
           const ok = await copyTextToClipboard(record.shortUrl);
@@ -1066,12 +1141,21 @@
     // =========================================================================
     // 초기화
     // =========================================================================
+    // 초기화 및 저장된 동기화 코드 자동 재연결
+    // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       loadFromStorage();
       renderEngineSelector();
       renderHistoryList();
       bindEvents();
       if (window.lucide) lucide.createIcons();
+
+      const savedRoomCode = localStorage.getItem(ROOM_CODE_STORAGE_KEY);
+      if (savedRoomCode) {
+        connectToSyncRoom(savedRoomCode, true);
+      } else {
+        updateSyncBadge('local');
+      }
     });
   </script>
 </body>
