@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>초간편 URL 단축기</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Pretendard Font -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              300: '#a5b4fc',
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca'
+            }
+          },
+          animation: {
+            'fade-slide': 'fadeSlide 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards'
+          },
+          keyframes: {
+            fadeSlide: {
+              '0%': { opacity: '0', transform: 'translateY(8px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' }
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.7); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased selection:bg-brand-600 selection:text-white">
+
+  <!-- 상단 간결 헤더 -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-700 flex items-center justify-center text-white shadow-sm shrink-0">
+          <i data-lucide="link-2" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 leading-tight">
+            초간편 URL 단축기
+          </h1>
+          <p class="text-[11px] font-medium text-slate-500">
+            긴 주소를 즉시 짧게 변환 · QR 코드 및 로컬 기록 지원
+          </p>
+        </div>
+      </div>
+
+      <!-- 엔진 선택 토글 (is.gd / v.gd) -->
+      <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200/80" title="단축 엔진 선택 (응답 지연 시 자동 전환)">
+        <button id="engine-isgd" type="button"
+          class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white text-brand-600 shadow-2xs transition">
+          is.gd
+        </button>
+        <button id="engine-vgd" type="button"
+          class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition">
+          v.gd
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 컨테이너 -->
+  <main class="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col gap-6">
+
+    <!-- 1. URL 단축 입력 카드 -->
+    <section class="rounded-2xl bg-white border border-slate-200/90 shadow-sm p-4 sm:p-6 flex flex-col gap-4">
+      
+      <!-- 메인 입력 폼 -->
+      <form id="shorten-form" class="flex flex-col gap-3" novalidate>
+        <div class="relative flex items-center">
+          <div class="absolute left-3.5 text-slate-400 pointer-events-none">
+            <i data-lucide="globe" class="w-5 h-5"></i>
+          </div>
+          <input id="input-long-url" type="url" autocomplete="off" spellcheck="false"
+            placeholder="단축할 긴 URL을 붙여넣으세요 (예: https://docs.google.com/...)"
+            class="w-full pl-11 pr-24 py-3.5 rounded-xl border border-slate-300 bg-slate-50/70 text-sm sm:text-base font-medium text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 transition" />
+          
+          <!-- 붙여넣기 & 비우기 우측 인라인 버튼 -->
+          <div class="absolute right-2 flex items-center gap-1">
+            <button id="btn-clear-input" type="button" title="입력창 비우기"
+              class="hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+            <button id="btn-paste-url" type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700 shadow-2xs transition active:scale-95">
+              <i data-lucide="clipboard-paste" class="w-3.5 h-3.5 text-brand-600"></i>
+              <span>붙여넣기</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 옵션 바: 커스텀 별칭 입력 & 즉시 자동 복사 스위치 & 단축 실행 버튼 -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+          
+          <!-- 커스텀 별칭 + 자동 복사 옵션 -->
+          <div class="flex flex-wrap items-center gap-3">
+            <!-- 커스텀 별칭 토글 버튼 -->
+            <button id="btn-toggle-alias" type="button"
+              class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-brand-600 transition">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+              <span>커스텀 뒷주소 지정</span>
+              <i id="icon-alias-chevron" data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform"></i>
+            </button>
+
+            <span class="text-slate-200">|</span>
+
+            <!-- 변환 즉시 자동 복사 토글 -->
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input id="toggle-auto-copy" type="checkbox" checked class="sr-only peer" />
+              <div class="w-9 h-5 bg-slate-200 rounded-full peer peer-checked:bg-brand-600 relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4 shadow-inner"></div>
+              <span class="text-xs font-bold text-slate-700">변환 즉시 자동 복사</span>
+            </label>
+          </div>
+
+          <!-- 단축하기 실행 버튼 -->
+          <button id="btn-submit-shorten" type="submit"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-sm font-extrabold shadow-sm shadow-brand-600/25 transition active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed">
+            <i id="icon-submit-bolt" data-lucide="zap" class="w-4 h-4"></i>
+            <svg id="spinner-submit" class="hidden animate-spin w-4 h-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <span id="text-submit-btn">단축하기</span>
+          </button>
+        </div>
+
+        <!-- 접이식 커스텀 별칭(Alias) & 메모 입력 영역 -->
+        <div id="panel-custom-options" class="hidden pt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3 animate-fade-slide">
+          <div>
+            <label for="input-custom-alias" class="block text-[11px] font-bold text-slate-500 mb-1">
+              희망 뒷주소 (선택 · 영문/숫자/밑줄 5~30자)
+            </label>
+            <div class="flex items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus-within:bg-white focus-within:border-brand-500 transition">
+              <span id="alias-domain-prefix" class="text-xs font-mono font-semibold text-slate-400 select-none shrink-0">is.gd/</span>
+              <input id="input-custom-alias" type="text" maxlength="30" autocomplete="off" spellcheck="false"
+                placeholder="예: notice_2026"
+                class="w-full bg-transparent text-xs sm:text-sm font-mono font-bold text-slate-800 placeholder:font-sans placeholder:font-normal placeholder:text-slate-400 focus:outline-none ml-0.5" />
+            </div>
+          </div>
+
+          <div>
+            <label for="input-initial-memo" class="block text-[11px] font-bold text-slate-500 mb-1">
+              링크 메모/라벨 (선택 · 기록 검색용)
+            </label>
+            <input id="input-initial-memo" type="text" maxlength="50" autocomplete="off"
+              placeholder="예: 가정통신문 설문 링크"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-brand-500 focus:outline-none transition" />
+          </div>
+        </div>
+      </form>
+
+      <!-- 인라인 에러 알림 박스 -->
+      <div id="error-banner" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 flex items-start gap-2.5 text-rose-700 animate-fade-slide">
+        <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+        <p id="error-banner-text" class="text-xs sm:text-sm font-semibold leading-relaxed"></p>
+      </div>
+
+    </section>
+
+    <!-- 2. 최신 변환 결과 카드 -->
+    <section id="result-card" class="hidden rounded-2xl bg-white border-2 border-brand-500/30 shadow-md shadow-brand-600/5 p-5 sm:p-6 flex flex-col gap-4 animate-fade-slide">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+            변환 완료
+          </span>
+          <span id="result-reduction-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brand-50 text-brand-700 border border-brand-200/70">
+            0자 → 0자 (-0%)
+          </span>
+        </div>
+        <span id="result-copied-indicator" class="hidden text-xs font-bold text-brand-600 flex items-center gap-1">
+          <i data-lucide="check" class="w-3.5 h-3.5"></i>
+          클립보드에 자동 복사됨
+        </span>
+      </div>
+
+      <!-- 단축 URL 출력 & 액션 버튼 그룹 -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/90">
+        <div class="min-w-0 flex-1">
+          <a id="result-short-link" href="#" target="_blank" rel="noopener noreferrer"
+            class="block font-mono text-lg sm:text-xl font-extrabold text-brand-600 hover:text-brand-700 hover:underline truncate">
+            https://is.gd/example
+          </a>
+          <p id="result-original-preview" class="text-xs text-slate-400 truncate mt-0.5">
+            원본: https://...
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- 복사 버튼 -->
+          <button id="btn-result-copy" type="button"
+            class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs sm:text-sm font-extrabold shadow-2xs transition active:scale-95">
+            <i id="icon-result-copy" data-lucide="copy" class="w-4 h-4"></i>
+            <span id="text-result-copy">복사</span>
+          </button>
+
+          <!-- 새 탭 열기 -->
+          <a id="btn-result-open" href="#" target="_blank" rel="noopener noreferrer" title="새 탭에서 링크 열기"
+            class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs sm:text-sm font-bold text-slate-700 transition active:scale-95">
+            <i data-lucide="external-link" class="w-4 h-4"></i>
+            <span class="hidden md:inline">열기</span>
+          </a>
+
+          <!-- QR 코드 모달 열기 -->
+          <button id="btn-result-qr" type="button" title="QR 코드 보기 및 다운로드"
+            class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs sm:text-sm font-bold text-slate-700 transition active:scale-95">
+            <i data-lucide="qr-code" class="w-4 h-4 text-slate-800"></i>
+            <span>QR 코드</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 로컬 단축 기록 & 메모 관리 섹션 -->
+    <section class="rounded-2xl bg-white border border-slate-200/90 shadow-sm p-4 sm:p-6 flex flex-col gap-4">
+      
+      <!-- 헤더 & 검색 & 전체 삭제 -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <h2 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-1.5">
+            <i data-lucide="history" class="w-4 h-4 text-brand-600"></i>
+            <span>최근 단축 기록</span>
+          </h2>
+          <span id="history-count-badge" class="px-2 py-0.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-600">
+            0
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- 검색 필터 -->
+          <div class="relative flex-1 sm:w-52">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="input-history-search" type="text" placeholder="메모 또는 URL 검색..." autocomplete="off"
+              class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-brand-500 focus:outline-none transition" />
+          </div>
+
+          <button id="btn-clear-all-history" type="button"
+            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-600 text-xs font-bold transition active:scale-95 shrink-0">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>기록 전체 삭제</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 기록 리스트 -->
+      <div id="history-list" class="flex flex-col gap-2.5">
+        <!-- JS 동적 렌더링 -->
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- QR 코드 모달 -->
+  <div id="qr-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="w-full max-w-sm rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 flex flex-col items-center text-center animate-fade-slide">
+      <div class="w-full flex items-center justify-between mb-3">
+        <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-1.5">
+          <i data-lucide="qr-code" class="w-4 h-4 text-brand-600"></i>
+          <span>QR 코드 스캔</span>
+        </h3>
+        <button id="btn-close-qr" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-inner mb-3">
+        <img id="qr-modal-img" src="" alt="단축 URL QR 코드" width="220" height="220" class="w-[220px] h-[220px] object-contain" />
+      </div>
+
+      <p id="qr-modal-url" class="font-mono text-xs font-bold text-brand-600 break-all mb-4 px-2">
+        https://is.gd/...
+      </p>
+
+      <div class="w-full grid grid-cols-2 gap-2">
+        <button id="btn-qr-copy-url" type="button"
+          class="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700 transition">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          <span>주소 복사</span>
+        </button>
+        <button id="btn-qr-download" type="button"
+          class="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold shadow-2xs transition">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>PNG 저장</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 전체 삭제 확인 커스텀 모달 -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="w-full max-w-sm rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 animate-fade-slide">
+      <h3 class="text-base font-extrabold text-slate-900 mb-1.5">단축 기록 전체 삭제</h3>
+      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-5">
+        브라우저에 저장된 모든 단축 URL 기록과 메모를 삭제하시겠습니까? 삭제된 기록은 복구할 수 없습니다.
+      </p>
+      <div class="flex justify-end gap-2">
+        <button id="btn-confirm-cancel" type="button"
+          class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+          취소
+        </button>
+        <button id="btn-confirm-ok" type="button"
+          class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow-2xs transition">
+          전체 삭제
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 컨테이너 -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-xs w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 상태 관리 및 상수 정의
+    // =========================================================================
+    const HISTORY_STORAGE_KEY = 'url_shortener_history_v1';
+    const PREFS_STORAGE_KEY = 'url_shortener_prefs_v1';
+
+    let state = {
+      engine: 'is.gd',      // 'is.gd' | 'v.gd'
+      autoCopy: true,
+      aliasOpen: false,
+      isLoading: false,
+      latestResult: null,
+      history: [],
+      searchQuery: '',
+      activeQrUrl: ''
+    };
+
+    // =========================================================================
+    // 유틸리티: 클립보드 복사 & 토스트 알림 & HTML 이스케이프
+    // =========================================================================
+    function esc(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const badgeColors = {
+        info: 'bg-slate-900 text-white border-slate-700',
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        warning: 'bg-amber-500 text-white border-amber-400'
+      };
+      el.className = `animate-fade-slide px-4 py-3 rounded-xl border shadow-lg text-xs font-bold ${badgeColors[type] || badgeColors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(6px)';
+        el.style.transition = 'all 0.22s ease';
+        setTimeout(() => el.remove(), 240);
+      }, 2400);
+    }
+
+    async function copyTextToClipboard(text) {
+      if (!text) return false;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (e) {}
+
+      // Fallback: textarea + execCommand('copy')
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      let success = false;
+      try {
+        success = document.execCommand('copy');
+      } catch (e) {
+        success = false;
+      }
+      document.body.removeChild(ta);
+      return success;
+    }
+
+    // =========================================================================
+    // URL 정규화 및 유효성 검사
+    // =========================================================================
+    function normalizeAndValidateUrl(rawInput) {
+      let trimmed = String(rawInput || '').trim();
+      if (!trimmed) {
+        return { valid: false, error: '단축할 URL 주소를 입력해주세요.' };
+      }
+
+      // 공백 포함 여부 확인
+      if (/\s/.test(trimmed)) {
+        return { valid: false, error: 'URL에 공백이 포함되어 있습니다. 올바른 주소를 입력해주세요.' };
+      }
+
+      // 프로토콜 누락 시 https:// 자동 추가
+      if (!/^[a-zA-Z][a-zA-Z\d+\-.]*:\/\//.test(trimmed)) {
+        trimmed = 'https://' + trimmed;
+      }
+
+      try {
+        const parsed = new URL(trimmed);
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+          return { valid: false, error: 'http:// 또는 https:// 로 시작하는 웹 주소만 단축할 수 있습니다.' };
+        }
+        // 도메인에 최소 하나의 점(.)이 있는지 검증 (localhost 제외)
+        if (!parsed.hostname.includes('.') && parsed.hostname !== 'localhost') {
+          return { valid: false, error: '유효한 도메인 형식이 아닙니다. (예: https://example.com)' };
+        }
+        return { valid: true, url: parsed.href };
+      } catch (err) {
+        return { valid: false, error: '올바른 URL 형식이 아닙니다. 주소를 다시 확인해주세요.' };
+      }
+    }
+
+    function validateCustomAlias(rawAlias) {
+      const alias = String(rawAlias || '').trim();
+      if (!alias) return { valid: true, alias: '' };
+      if (!/^[a-zA-Z0-9_]{5,30}$/.test(alias)) {
+        return {
+          valid: false,
+          error: '커스텀 뒷주소는 영문, 숫자, 밑줄(_)만 사용하여 5~30자로 입력해주세요.'
+        };
+      }
+      return { valid: true, alias };
+    }
+
+    // =========================================================================
+    // Zero-CORS JSONP URL 단축 API 통신 (is.gd / v.gd + 8초 타임아웃 폴백)
+    // =========================================================================
+    function requestJsonpShorten(engineHost, targetUrl, customAlias = '', timeoutMs = 8000) {
+      return new Promise((resolve, reject) => {
+        const callbackName = `__jsonp_shortener_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        const script = document.createElement('script');
+        let settled = false;
+
+        const cleanup = () => {
+          if (script.parentNode) script.parentNode.removeChild(script);
+          try {
+            delete window[callbackName];
+          } catch (e) {
+            window[callbackName] = undefined;
+          }
+        };
+
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          reject({ type: 'TIMEOUT', message: `${engineHost} 서버 응답 시간이 초과되었습니다.` });
+        }, timeoutMs);
+
+        window[callbackName] = (data) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          cleanup();
+
+          if (data && data.shorturl) {
+            resolve({ shortUrl: data.shorturl, engine: engineHost });
+          } else if (data && data.errormessage) {
+            resolve({ apiError: translateApiError(data.errormessage, data.errorcode) });
+          } else {
+            reject({ type: 'UNKNOWN', message: '알 수 없는 서버 응답입니다.' });
+          }
+        };
+
+        script.onerror = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          cleanup();
+          reject({ type: 'NETWORK', message: `${engineHost} 네트워크 연결에 실패했습니다.` });
+        };
+
+        let endpoint = `https://${engineHost}/create.php?format=json&url=${encodeURIComponent(targetUrl)}&callback=${callbackName}`;
+        if (customAlias) {
+          endpoint += `&shorturl=${encodeURIComponent(customAlias)}`;
+        }
+
+        script.src = endpoint;
+        document.body.appendChild(script);
+      });
+    }
+
+    function translateApiError(rawMsg, errorCode) {
+      const msg = String(rawMsg || '').toLowerCase();
+      if (errorCode === 2 || msg.includes('already exists') || msg.includes('in use') || msg.includes('taken')) {
+        return '이미 다른 사용자가 사용 중인 뒷주소입니다. 다른 단어를 입력해주세요.';
+      }
+      if (errorCode === 1 || msg.includes('valid url') || msg.includes('invalid')) {
+        return '단축할 수 없는 URL 형식입니다. 주소를 다시 확인해주세요.';
+      }
+      if (errorCode === 3 || msg.includes('rate limit') || msg.includes('too many')) {
+        return '단시간에 너무 많은 요청을 보냈습니다. 잠시 후 다시 시도해주세요.';
+      }
+      if (msg.includes('blacklisted') || msg.includes('blocked')) {
+        return '보안 정책상 단축이 제한된 도메인입니다.';
+      }
+      return `단축 실패: ${rawMsg}`;
+    }
+
+    async function shortenUrlWithFallback(targetUrl, customAlias) {
+      const primaryEngine = state.engine;
+      const fallbackEngine = primaryEngine === 'is.gd' ? 'v.gd' : 'is.gd';
+
+      try {
+        const res = await requestJsonpShorten(primaryEngine, targetUrl, customAlias, 8000);
+        if (res.apiError) {
+          throw new Error(res.apiError);
+        }
+        return res;
+      } catch (err) {
+        // API 명확한 거절(중복 별칭 등)이면 폴백 없이 즉시 에러 전달
+        if (err instanceof Error) {
+          throw err;
+        }
+        // 네트워크/타임아웃 오류 시 보조 엔진으로 자동 폴백
+        showToast(`${primaryEngine} 응답 지연으로 ${fallbackEngine} 엔진으로 자동 전환합니다...`, 'warning');
+        const fallbackRes = await requestJsonpShorten(fallbackEngine, targetUrl, customAlias, 8000);
+        if (fallbackRes.apiError) {
+          throw new Error(fallbackRes.apiError);
+        }
+        return fallbackRes;
+      }
+    }
+
+    // =========================================================================
+    // 로컬 스토리지 영속성 관리
+    // =========================================================================
+    function loadFromStorage() {
+      try {
+        const rawHistory = localStorage.getItem(HISTORY_STORAGE_KEY);
+        if (rawHistory) {
+          const parsed = JSON.parse(rawHistory);
+          if (Array.isArray(parsed)) state.history = parsed;
+        }
+        const rawPrefs = localStorage.getItem(PREFS_STORAGE_KEY);
+        if (rawPrefs) {
+          const prefs = JSON.parse(rawPrefs);
+          if (prefs.engine === 'is.gd' || prefs.engine === 'v.gd') state.engine = prefs.engine;
+          if (typeof prefs.autoCopy === 'boolean') state.autoCopy = prefs.autoCopy;
+        }
+      } catch (e) {
+        console.warn('로컬 스토리지 불러오기 오류:', e);
+      }
+    }
+
+    function saveHistoryToStorage() {
+      try {
+        localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(state.history.slice(0, 150)));
+      } catch (e) {
+        console.warn('기록 저장 실패:', e);
+      }
+    }
+
+    function savePrefsToStorage() {
+      try {
+        localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify({
+          engine: state.engine,
+          autoCopy: state.autoCopy
+        }));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // UI 렌더링 함수
+    // =========================================================================
+    function renderEngineSelector() {
+      const btnIsGd = document.getElementById('engine-isgd');
+      const btnVGd = document.getElementById('engine-vgd');
+      const prefix = document.getElementById('alias-domain-prefix');
+
+      if (state.engine === 'is.gd') {
+        btnIsGd.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white text-brand-600 shadow-2xs transition';
+        btnVGd.className = 'px-2.5 py-1 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition';
+        prefix.textContent = 'is.gd/';
+      } else {
+        btnVGd.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white text-brand-600 shadow-2xs transition';
+        btnIsGd.className = 'px-2.5 py-1 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition';
+        prefix.textContent = 'v.gd/';
+      }
+
+      document.getElementById('toggle-auto-copy').checked = state.autoCopy;
+    }
+
+    function setLoadingState(loading) {
+      state.isLoading = loading;
+      const btn = document.getElementById('btn-submit-shorten');
+      const bolt = document.getElementById('icon-submit-bolt');
+      const spinner = document.getElementById('spinner-submit');
+      const text = document.getElementById('text-submit-btn');
+
+      btn.disabled = loading;
+      bolt.classList.toggle('hidden', loading);
+      spinner.classList.toggle('hidden', !loading);
+      text.textContent = loading ? '변환 중...' : '단축하기';
+    }
+
+    function showErrorBanner(msg) {
+      const banner = document.getElementById('error-banner');
+      const textEl = document.getElementById('error-banner-text');
+      if (!msg) {
+        banner.classList.add('hidden');
+        return;
+      }
+      textEl.textContent = msg;
+      banner.classList.remove('hidden');
+    }
+
+    function renderResultCard(result, autoCopied) {
+      const card = document.getElementById('result-card');
+      if (!result) {
+        card.classList.add('hidden');
+        return;
+      }
+
+      const origLen = result.originalUrl.length;
+      const shortLen = result.shortUrl.length;
+      const diffPct = origLen > 0 ? Math.max(0, Math.round(((origLen - shortLen) / origLen) * 100)) : 0;
+
+      document.getElementById('result-reduction-badge').textContent =
+        origLen > shortLen
+          ? `${origLen}자 → ${shortLen}자 (-${diffPct}%)`
+          : `${origLen}자 → ${shortLen}자`;
+
+      const linkEl = document.getElementById('result-short-link');
+      linkEl.href = result.shortUrl;
+      linkEl.textContent = result.shortUrl;
+
+      document.getElementById('result-original-preview').textContent = `원본: ${result.originalUrl}`;
+      document.getElementById('btn-result-open').href = result.shortUrl;
+
+      const copiedInd = document.getElementById('result-copied-indicator');
+      copiedInd.classList.toggle('hidden', !autoCopied);
+
+      // 복사 버튼 초기화
+      document.getElementById('text-result-copy').textContent = autoCopied ? '복사됨!' : '복사';
+
+      card.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderHistoryList() {
+      const listEl = document.getElementById('history-list');
+      const countBadge = document.getElementById('history-count-badge');
+      const q = state.searchQuery.trim().toLowerCase();
+
+      const filtered = q
+        ? state.history.filter(item =>
+            (item.memo && item.memo.toLowerCase().includes(q)) ||
+            item.shortUrl.toLowerCase().includes(q) ||
+            item.originalUrl.toLowerCase().includes(q)
+          )
+        : state.history;
+
+      countBadge.textContent = state.history.length;
+
+      if (state.history.length === 0) {
+        listEl.innerHTML = `
+          <div class="py-10 px-4 text-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50">
+            <p class="text-xs sm:text-sm font-semibold text-slate-400">
+              아직 단축한 URL 기록이 없습니다.
+            </p>
+            <p class="text-[11px] text-slate-400 mt-1">
+              위 입력창에 긴 주소를 넣고 단축하면 이곳에 자동 저장됩니다.
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="py-8 text-center text-xs font-semibold text-slate-400">
+            '${esc(state.searchQuery)}' 검색 결과가 없습니다.
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(item => `
+        <div data-record-id="${esc(item.id)}"
+          class="group rounded-xl border border-slate-200/80 bg-slate-50/40 hover:bg-white hover:border-slate-300 p-3.5 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          
+          <div class="min-w-0 flex-1 flex flex-col gap-1">
+            <!-- 상단: 단축 URL + 엔진 배지 + 시간 -->
+            <div class="flex items-center gap-2 flex-wrap">
+              <a href="${esc(item.shortUrl)}" target="_blank" rel="noopener noreferrer"
+                class="font-mono text-sm font-extrabold text-brand-600 hover:underline truncate">
+                ${esc(item.shortUrl)}
+              </a>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200/70 text-slate-600">
+                ${esc(item.engine)}
+              </span>
+              <span class="text-[11px] text-slate-400">
+                ${esc(item.createdAt)}
+              </span>
+            </div>
+
+            <!-- 중단: 원본 URL -->
+            <p class="text-xs text-slate-500 truncate" title="${esc(item.originalUrl)}">
+              ${esc(item.originalUrl)}
+            </p>
+
+            <!-- 하단: 인라인 편집 가능 메모 -->
+            <div class="flex items-center gap-1.5 pt-0.5">
+              <i data-lucide="tag" class="w-3 h-3 text-slate-400 shrink-0"></i>
+              <button type="button" class="btn-edit-memo text-left text-xs font-semibold ${item.memo ? 'text-slate-700' : 'text-slate-400 hover:text-brand-600'} truncate max-w-full py-0.5 px-1.5 -ml-1.5 rounded hover:bg-slate-100 transition" title="클릭하여 메모 추가/수정">
+                ${item.memo ? esc(item.memo) : '+ 메모 추가 (예: 가정통신문 링크)'}
+              </button>
+            </div>
+          </div>
+
+          <!-- 우측 액션 버튼 -->
+          <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+            <button type="button" title="단축 주소 복사"
+              class="btn-item-copy inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-brand-300 hover:text-brand-600 text-xs font-bold text-slate-700 shadow-2xs transition active:scale-95">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>복사</span>
+            </button>
+            <button type="button" title="QR 코드 보기"
+              class="btn-item-qr p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 transition active:scale-95">
+              <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+            </button>
+            <button type="button" title="기록 삭제"
+              class="btn-item-delete p-1.5 rounded-lg bg-white border border-slate-200 hover:border-rose-200 hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition active:scale-95">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // QR 코드 모달 및 PNG 다운로드
+    // =========================================================================
+    function openQrModal(shortUrl) {
+      if (!shortUrl) return;
+      state.activeQrUrl = shortUrl;
+      const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=${encodeURIComponent(shortUrl)}`;
+      document.getElementById('qr-modal-img').src = qrApiUrl;
+      document.getElementById('qr-modal-url').textContent = shortUrl;
+
+      const modal = document.getElementById('qr-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeQrModal() {
+      const modal = document.getElementById('qr-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function downloadQrPng() {
+      if (!state.activeQrUrl) return;
+      const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=12&data=${encodeURIComponent(state.activeQrUrl)}`;
+      try {
+        const res = await fetch(qrApiUrl);
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = `qrcode_${Date.now()}.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(blobUrl);
+        showToast('QR 코드 이미지가 저장되었습니다.', 'success');
+      } catch (e) {
+        // CORS 제한 환경 폴백: 새 창으로 QR 이미지 열기
+        window.open(qrApiUrl, '_blank', 'noopener,noreferrer');
+      }
+    }
+
+    // =========================================================================
+    // 이벤트 바인딩
+    // =========================================================================
+    function bindEvents() {
+      // 엔진 선택 토글
+      document.getElementById('engine-isgd').addEventListener('click', () => {
+        state.engine = 'is.gd';
+        savePrefsToStorage();
+        renderEngineSelector();
+      });
+
+      document.getElementById('engine-vgd').addEventListener('click', () => {
+        state.engine = 'v.gd';
+        savePrefsToStorage();
+        renderEngineSelector();
+      });
+
+      // 자동 복사 스위치
+      document.getElementById('toggle-auto-copy').addEventListener('change', (e) => {
+        state.autoCopy = e.target.checked;
+        savePrefsToStorage();
+      });
+
+      // 커스텀 별칭 패널 토글
+      document.getElementById('btn-toggle-alias').addEventListener('click', () => {
+        state.aliasOpen = !state.aliasOpen;
+        document.getElementById('panel-custom-options').classList.toggle('hidden', !state.aliasOpen);
+        document.getElementById('icon-alias-chevron').classList.toggle('rotate-180', state.aliasOpen);
+        if (state.aliasOpen) {
+          document.getElementById('input-custom-alias').focus();
+        }
+      });
+
+      // 입력창 X 버튼 표시 제어
+      const inputUrl = document.getElementById('input-long-url');
+      const btnClearInput = document.getElementById('btn-clear-input');
+      inputUrl.addEventListener('input', () => {
+        btnClearInput.classList.toggle('hidden', inputUrl.value.length === 0);
+        showErrorBanner('');
+      });
+
+      btnClearInput.addEventListener('click', () => {
+        inputUrl.value = '';
+        btnClearInput.classList.add('hidden');
+        showErrorBanner('');
+        inputUrl.focus();
+      });
+
+      // 클립보드 붙여넣기 버튼
+      document.getElementById('btn-paste-url').addEventListener('click', async () => {
+        try {
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            const clipText = await navigator.clipboard.readText();
+            if (clipText && clipText.trim()) {
+              inputUrl.value = clipText.trim();
+              btnClearInput.classList.remove('hidden');
+              showErrorBanner('');
+              showToast('클립보드 주소를 붙여넣었습니다.', 'info');
+              return;
+            }
+          }
+          inputUrl.focus();
+          showToast('Ctrl+V (또는 길게 눌러 붙여넣기)를 사용해주세요.', 'info');
+        } catch (err) {
+          inputUrl.focus();
+          showToast('브라우저 권한 제한으로 Ctrl+V 붙여넣기를 이용해주세요.', 'warning');
+        }
+      });
+
+      // 단축 폼 제출
+      document.getElementById('shorten-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (state.isLoading) return;
+
+        showErrorBanner('');
+        const urlCheck = normalizeAndValidateUrl(inputUrl.value);
+        if (!urlCheck.valid) {
+          showErrorBanner(urlCheck.error);
+          inputUrl.focus();
+          return;
+        }
+
+        const aliasCheck = validateCustomAlias(document.getElementById('input-custom-alias').value);
+        if (!aliasCheck.valid) {
+          showErrorBanner(aliasCheck.error);
+          document.getElementById('input-custom-alias').focus();
+          return;
+        }
+
+        const memoVal = document.getElementById('input-initial-memo').value.trim();
+
+        setLoadingState(true);
+        try {
+          const { shortUrl, engine } = await shortenUrlWithFallback(urlCheck.url, aliasCheck.alias);
+
+          const nowStr = new Date().toLocaleString('ko-KR', {
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+
+          const newRecord = {
+            id: `url_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            originalUrl: urlCheck.url,
+            shortUrl,
+            engine,
+            memo: memoVal,
+            createdAt: nowStr
+          };
+
+          state.latestResult = newRecord;
+          state.history.unshift(newRecord);
+          saveHistoryToStorage();
+
+          let copied = false;
+          if (state.autoCopy) {
+            copied = await copyTextToClipboard(shortUrl);
+          }
+
+          renderResultCard(newRecord, copied);
+          renderHistoryList();
+
+          // 입력창 정리
+          inputUrl.value = '';
+          btnClearInput.classList.add('hidden');
+          document.getElementById('input-custom-alias').value = '';
+          document.getElementById('input-initial-memo').value = '';
+
+          showToast(
+            copied ? 'URL이 단축되어 클립보드에 자동 복사되었습니다!' : 'URL이 단축되었습니다!',
+            'success'
+          );
+        } catch (err) {
+          showErrorBanner(err.message || 'URL 단축 중 오류가 발생했습니다.');
+        } finally {
+          setLoadingState(false);
+        }
+      });
+
+      // 결과 카드 복사 & QR 버튼
+      document.getElementById('btn-result-copy').addEventListener('click', async () => {
+        if (!state.latestResult) return;
+        const ok = await copyTextToClipboard(state.latestResult.shortUrl);
+        if (ok) {
+          const textEl = document.getElementById('text-result-copy');
+          textEl.textContent = '복사됨!';
+          showToast('단축 URL이 복사되었습니다.', 'success');
+          setTimeout(() => { textEl.textContent = '복사'; }, 1800);
+        }
+      });
+
+      document.getElementById('btn-result-qr').addEventListener('click', () => {
+        if (state.latestResult) openQrModal(state.latestResult.shortUrl);
+      });
+
+      // 기록 검색 필터
+      document.getElementById('input-history-search').addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderHistoryList();
+      });
+
+      // 기록 리스트 이벤트 위임 (복사, QR, 삭제, 인라인 메모 편집)
+      document.getElementById('history-list').addEventListener('click', async (e) => {
+        const card = e.target.closest('[data-record-id]');
+        if (!card) return;
+        const recId = card.dataset.recordId;
+        const record = state.history.find(r => r.id === recId);
+        if (!record) return;
+
+        if (e.target.closest('.btn-item-copy')) {
+          const ok = await copyTextToClipboard(record.shortUrl);
+          if (ok) showToast('단축 URL이 복사되었습니다.', 'success');
+          return;
+        }
+
+        if (e.target.closest('.btn-item-qr')) {
+          openQrModal(record.shortUrl);
+          return;
+        }
+
+        if (e.target.closest('.btn-item-delete')) {
+          state.history = state.history.filter(r => r.id !== recId);
+          saveHistoryToStorage();
+          renderHistoryList();
+          showToast('기록이 삭제되었습니다.', 'info');
+          return;
+        }
+
+        const memoBtn = e.target.closest('.btn-edit-memo');
+        if (memoBtn) {
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.value = record.memo || '';
+          input.maxLength = 50;
+          input.placeholder = '메모 입력 후 Enter...';
+          input.className = 'w-full max-w-xs px-2 py-0.5 text-xs font-semibold rounded border border-brand-500 bg-white text-slate-900 focus:outline-none';
+          memoBtn.replaceWith(input);
+          input.focus();
+          input.select();
+
+          const commitMemo = () => {
+            record.memo = input.value.trim();
+            saveHistoryToStorage();
+            renderHistoryList();
+          };
+
+          input.addEventListener('blur', commitMemo);
+          input.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter') { ev.preventDefault(); input.blur(); }
+            else if (ev.key === 'Escape') { renderHistoryList(); }
+          });
+        }
+      });
+
+      // 기록 전체 삭제 모달
+      const confirmModal = document.getElementById('confirm-modal');
+      document.getElementById('btn-clear-all-history').addEventListener('click', () => {
+        if (state.history.length === 0) {
+          showToast('삭제할 기록이 없습니다.', 'warning');
+          return;
+        }
+        confirmModal.classList.remove('hidden');
+        confirmModal.classList.add('flex');
+      });
+
+      document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
+        confirmModal.classList.add('hidden');
+        confirmModal.classList.remove('flex');
+      });
+
+      document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+        state.history = [];
+        saveHistoryToStorage();
+        renderHistoryList();
+        confirmModal.classList.add('hidden');
+        confirmModal.classList.remove('flex');
+        showToast('모든 단축 기록이 삭제되었습니다.', 'info');
+      });
+
+      // QR 모달 제어
+      document.getElementById('btn-close-qr').addEventListener('click', closeQrModal);
+      document.getElementById('qr-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'qr-modal') closeQrModal();
+      });
+      document.getElementById('btn-qr-copy-url').addEventListener('click', async () => {
+        const ok = await copyTextToClipboard(state.activeQrUrl);
+        if (ok) showToast('단축 URL이 복사되었습니다.', 'success');
+      });
+      document.getElementById('btn-qr-download').addEventListener('click', downloadQrPng);
+    }
+
+    // =========================================================================
+    // 초기화
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadFromStorage();
+      renderEngineSelector();
+      renderHistoryList();
+      bindEvents();
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
